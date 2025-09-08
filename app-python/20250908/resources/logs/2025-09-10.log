@@ -1,0 +1,14 @@
+2025-09-10 00:23:21.211 | INFO     | __main__:<module>:84 - start, app=case01, type=stream
+test1 xxxx
+test2 yyyy
+start zzzz end
+2025-09-10 00:23:22.211 | INFO     | __main__:<module>:85 - step1, processing xxx
+2025-09-10 00:23:23.211 | INFO     | __main__:<module>:86 - step2, processing yyy
+2025-09-10 00:23:24.211 | INFO     | __main__:<module>:87 - end, app=case02, cost=2s
+2025-09-10 00:23:25.211 | INFO     | __main__:<module>:88 - start, app=case02, type=batch
+test1 xxxx
+test2 yyyy
+start www end
+2025-09-10 00:23:26.211 | INFO     | __main__:<module>:89 - step1, processing xxx
+2025-09-10 00:23:27.211 | INFO     | __main__:<module>:90 - step2, processing yyy
+2025-09-10 00:23:28.211 | INFO     | __main__:<module>:91 - end, app=case02, cost=3s
