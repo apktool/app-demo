@@ -6,17 +6,18 @@ from typing import Any
 import pandas as pd
 
 from extractor import Extractor
-from meta import ExcelMeta
-from splitter import Splitter
-from util import get_files
 from logger_setup import logger
+from meta import ExcelData
+from splitter import Splitter
+from stats import statistic
+from util import get_files
 
 RESOURCE_DIR: str = "/home/li-pc/Workspace/app-demo/app-python/20250908/resources"
 
 
 def step1():
     """
-    拆分文件
+    拆分文件，将 log 拆分为 *.data.log 和 *.meta.json
     """
     # 初始化目录
     raw_log_dir: str = os.path.join(RESOURCE_DIR, "logs")
@@ -48,11 +49,10 @@ def step1():
 
 def step2():
     """
-    从文件中提取需要的内容
-    保存到 excel 中
+    通过 *.data.log 和 *.meta.json 构建 excel
     """
     raw_log_dir: str = os.path.join(RESOURCE_DIR, "splits")
-    excel_file: str = os.path.join(raw_log_dir, "result.xlsx")
+    excel_file: str = os.path.join(RESOURCE_DIR, "result.xlsx")
 
     table: dict[str, list[Any]] = {
         "用例名称": [],
@@ -73,7 +73,7 @@ def step2():
         data_file = all_data_files[i]
 
         # 构造出1行数据
-        meta: ExcelMeta = Extractor.go(meta_file, data_file)
+        meta: ExcelData = Extractor.go(meta_file, data_file)
         table["用例名称"].append(meta.case_name)
         table["用例类型"].append(meta.case_type)
         table["开始时间"].append(meta.start_time)
@@ -85,8 +85,42 @@ def step2():
         df.to_excel(writer, sheet_name="明细数据", index=False)
 
 
+def step3():
+    excel_file: str = os.path.join(RESOURCE_DIR, "result.xlsx")
+    df = pd.read_excel(excel_file, sheet_name="明细数据")
+
+    tmp: dict[str, list[float]] = {}
+    for idx, row in df.iterrows():
+        name = row["用例名称"]
+        if name not in tmp:
+            tmp[name] = []
+        tmp[name].append(row["耗时"])
+
+    table: dict[str, list[Any]] = {
+        "用例名称": [],
+        "p50": [],
+        "p90": [],
+        "p99": []
+    }
+
+    for key, value in tmp.items():
+        stat = statistic(value)
+        table["用例名称"].append(key)
+        table["p50"].append(stat.p50)
+        table["p90"].append(stat.p90)
+        table["p99"].append(stat.p99)
+
+    df1 = pd.DataFrame(table)
+
+    with pd.ExcelWriter(excel_file, engine="openpyxl") as writer:
+        df.to_excel(writer, sheet_name="明细数据", index=False)
+        df1.to_excel(writer, sheet_name="汇总数据", index=False)
+
+
 if __name__ == '__main__':
-    logger.info("---- step01 ----")
+    logger.info("---- step01 | 精简文件 ----")
     step1()
-    logger.info("---- step02 ----")
+    logger.info("---- step02 | excel 明细 ----")
     step2()
+    logger.info("---- step03 | excel 汇总 ----")
+    step3()
